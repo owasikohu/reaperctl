@@ -5,7 +5,9 @@
 ```text
 .
 ├── bridge.lua              # REAPER内で常駐するbridge
-├── reaperctl.py            # Python標準ライブラリだけで動くCLI
+├── reaperctl.py            # Python標準ライブラリだけで動くCLI・IPC
+├── semantic.py             # Semantic入力検証・安全なLua生成
+├── semantic.lua            # 固定のinspect/query/edit処理
 ├── examples/               # 観測・編集のReaScript例
 ├── tests/
 │   ├── mock_reaper.lua     # 最小のREAPER APIモック
@@ -38,6 +40,8 @@ Luaが見つからない環境ではLuaを使うテストはskipされます。�
 - 期限切れ要求と書き込み途中ファイルの無視
 - bridge停止時のtimeoutと未取得要求の削除
 - 存在しない入力ファイル
+
+Semantic APIの入力検証・GUID解決・ページング・事前検証・競合・途中失敗もテストします。[Semantic API実機テスト](SEMANTIC_TESTING.md)は別途実行してください。
 
 ## 実機スモークテスト
 

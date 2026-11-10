@@ -67,6 +67,8 @@ bridgeは各`reaper.defer()`コールバックで最大1要求を処理します
 
 構文エラー、実行エラー、結果のJSON変換エラーは`error`へ入ります。CLIはobject、要求ID、booleanの`ok`、`result`または`error`を検証します。検証成功後に応答ファイルを削除し、同じJSONをstdoutへ出します。
 
+Semanticコマンドも同じ要求・応答を使います。Python側で固定Luaと安全にエンコードしたデータを生成し、Semanticエラーを構造化JSONへ変換します。詳しくは[Semantic API仕様](SEMANTIC_API.md)を参照してください。bridgeの明示的な`__json_array`メタテーブルにより空配列を表現でき、従来の空tableは引き続きobjectへ変換します。
+
 ## timeoutと不確定状態
 
 ```text

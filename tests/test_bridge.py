@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LUA = os.environ.get('LUA') or shutil.which('lua5.4') or shutil.which('lua')
 
 
-class BridgeTests(unittest.TestCase):
+class BridgeHarness(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.directory = Path(self.temp.name)
@@ -60,6 +60,8 @@ class BridgeTests(unittest.TestCase):
         path.write_text(source, encoding='utf-8')
         return path
 
+
+class BridgeTests(BridgeHarness):
     def test_round_trip(self):
         self.start_host()
         results = []
@@ -100,6 +102,7 @@ class BridgeTests(unittest.TestCase):
         self.start_host()
         for source, expected in [('return', None), ('return false', False),
                                  ('return 42', 42), ('return {}', {}),
+                                 ('return setmetatable({}, {__metatable=true})', {}),
                                  ('return {1,2}, "ignored"', [1, 2])]:
             with self.subTest(source=source):
                 status, payload = self.finish(self.run_cli(self.script(source)))

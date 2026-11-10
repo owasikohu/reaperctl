@@ -45,7 +45,11 @@ local function json(value, seen)
     table.sort(parts)
   end
   seen[value] = nil
-  if array and count > 0 then return '[' .. table.concat(parts, ',') .. ']' end
+  local meta = getmetatable(value)
+  local explicit_array = type(meta) == 'table' and rawget(meta, '__json_array') == true
+  if array and (count > 0 or explicit_array) then
+    return '[' .. table.concat(parts, ',') .. ']'
+  end
   return '{' .. table.concat(parts, ',') .. '}'
 end
 

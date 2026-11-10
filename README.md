@@ -2,7 +2,7 @@
 
 CLIから任意のLua/ReaScriptをREAPER内で実行し、戻り値をJSONで受け取るための小さなファイルIPCブリッジです。
 
-DAW操作ごとの専用コマンドは持ちません。観測と編集はReaScriptに書き、`reaperctl`はそのスクリプトをREAPERへ渡して結果を返します。
+LLM向けの`inspect` / `query` / `edit`で状態取得と宣言的な編集ができます。従来の`exec`による任意ReaScript実行も利用できます。
 
 ```text
 Codex / shell
@@ -70,7 +70,10 @@ WindowsからUNCパスを読み込めない場合や、WindowsローカルのIPC
 ## CLI
 
 ```text
-usage: reaperctl.py exec [-h] [--timeout SECONDS] [--ipc-dir PATH] script
+reaperctl.py exec script [--timeout SECONDS] [--ipc-dir PATH]
+reaperctl.py inspect [--fx] [--timeout SECONDS] [--ipc-dir PATH]
+reaperctl.py query request.json|- [--timeout SECONDS] [--ipc-dir PATH]
+reaperctl.py edit request.json|- [--timeout SECONDS] [--ipc-dir PATH]
 ```
 
 例:
@@ -94,6 +97,37 @@ python3 reaperctl.py exec inspect.lua --ipc-dir /path/shared/with/reaper
 | `130` | CLIが中断された |
 
 成功と実行エラーはstdoutの1行JSONです。引数エラーは`argparse`がstderrへ出します。機械処理では終了コードを確認してからJSONの`ok`と`result`または`error`を読んでください。
+
+## LLM向けSemantic API
+
+まず概要を取得し、必要なアイテム・ノート・FXだけqueryします。
+
+```bash
+python3 reaperctl.py inspect
+python3 reaperctl.py inspect --fx
+printf '%s\n' '{"kind":"items","limit":20}' | python3 reaperctl.py query -
+printf '%s\n' '{"kind":"notes","selection":true,"limit":64}' | python3 reaperctl.py query -
+```
+
+GUIDと最新の`result.snapshot`を使い、JSONファイルで編集します。以下の`project_id`・`revision`・`track_guid`を取得した値に置換してください。
+
+```json
+{
+  "expected":{"project_id":"<snapshot.project_id>","revision":12},
+  "operations":[
+    {"op":"track.rename","track_guid":"{TRACK-GUID}","name":"Bass"},
+    {"op":"track.volume","track_guid":"{TRACK-GUID}","volume":0.5}
+  ]
+}
+```
+
+```bash
+python3 reaperctl.py edit edit.json
+```
+
+GUI編集などで状態が変わっていたら拒否します。名前から対象を推測しません。全操作の事前検証後、1つのUndoブロックで実行します。途中失敗は**自動ロールバックしない**ため、エラーの`applied_count`・`operation_index`を確認し、状態を再取得してください。
+
+ノート追加・削除・移調とFXパラメータ変更も対応します。時刻は秒、volumeは線形値、FX値は0〜1です。MIDI編集ではLoop sourceをOFFにし、共有プールを解除してください。[API仕様と制限](docs/SEMANTIC_API.md)、[実REAPERでのテスト手順](docs/SEMANTIC_TESTING.md)を参照してください。
 
 ## ReaScriptを書く
 
@@ -120,6 +154,7 @@ return {
 | [`hello.lua`](examples/hello.lua) | REAPER内での実行とバージョンを確認 | 読み取りのみ |
 | [`inspect_project.lua`](examples/inspect_project.lua) | テンポとトラック一覧を返す | 読み取りのみ |
 | [`create_track.lua`](examples/create_track.lua) | `Agent Test`トラックを追加 | プロジェクトを編集、Undo対応 |
+| [`kawaii_future_bass.py`](examples/kawaii_future_bass.py) | 150 BPM、16小節のkawaii future bassを生成 | 空プロジェクト専用。標準ReaSynth/ReaVerbateと合成ドラム、Semantic APIでMIDI追加 |
 | [`frog_song.lua`](examples/frog_song.lua) | 「かえるの合唱」のMIDIとReaSynthを追加 | プロジェクトを編集、REAPER標準ReaSynthを使用 |
 | [`electronic_16bars.lua`](examples/electronic_16bars.lua) | 140 BPM、A minor、16小節の4トラック曲を生成 | **既存トラックとマーカーを削除**。SIシリーズとVitalが必要、Undo対応 |
 
@@ -127,6 +162,8 @@ return {
 
 ## ドキュメント
 
+- [Semantic API仕様](docs/SEMANTIC_API.md) — inspect/query/edit、GUID、競合検出、途中失敗
+- [Semantic API実機テスト](docs/SEMANTIC_TESTING.md) — GUIとの照合とUndo確認
 - [ReaScriptガイド](docs/SCRIPTING.md) — 戻り値、Undo、観測と編集、制約
 - [IPCプロトコル](docs/PROTOCOL.md) — request/response、原子性、並行実行、timeout
 - [トラブルシューティング](docs/TROUBLESHOOTING.md) — 起動、WSL、timeout、残留ファイル
@@ -135,7 +172,7 @@ return {
 
 ## スコープ
 
-このリポジトリが担当するのは「LuaをREAPERで実行し、結果を返す」部分です。DAW操作別のCLI/MCP API、ネットワーク実行、認証、Luaサンドボックス、非同期ReaScript、実行中Luaの強制停止、トランザクションロールバックは現在のスコープ外です。
+ファイルIPCによる任意Lua実行と、作曲・DAW編集向けの最小Semantic APIを提供します。MCP/HTTPサーバー、新しいC++ Extension、ネットワーク実行、認証、Luaサンドボックス、非同期ReaScript、実行中Luaの強制停止、トランザクションロールバックは現在のスコープ外です。
 
 ## License
 
