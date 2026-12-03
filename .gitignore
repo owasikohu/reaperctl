@@ -1,3 +1,5 @@
 .reaper-agent/
 __pycache__/
 renders/
+
+/v2/.reaperctl-ipc/
