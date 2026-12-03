@@ -13,6 +13,7 @@ local function test(name, run)
 end
 require('test_json')(test)
 require('test_runtime')(test)
+require('test_ipc')(test)
 test('mock defer runs one queued callback per tick', function()
   local host, tick = require('mock_reaper')()
   local calls = 0
