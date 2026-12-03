@@ -64,3 +64,8 @@ The lifecycle module accepts an injected transport and dispatcher for #4.
 Transport exposes `poll(dispatch)` (at most one request) and `close()`.
 Production wiring follows in the IPC and dispatcher issues. Delayed callbacks
 from an old runtime instance become inert after stop or restart.
+
+Write handlers prepare against the captured active project, then the guard
+rechecks its snapshot before opening Undo. The apply callback may mark a
+confirmed mutation and register independent cleanup callbacks. The guard
+captures the success snapshot after closing Undo and refreshing the view.
