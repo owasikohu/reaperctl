@@ -53,3 +53,7 @@ The user wants Codex to implement, not to perpetually redesign. This is the exec
 - **M1 critical path:** [#3 Loader](https://github.com/owasikohu/reaperctl/issues/3) → [#4 Runtime](https://github.com/owasikohu/reaperctl/issues/4) → [#5 File IPC](https://github.com/owasikohu/reaperctl/issues/5) → [#6 Dispatcher](https://github.com/owasikohu/reaperctl/issues/6) → [#7 Adapter](https://github.com/owasikohu/reaperctl/issues/7) → [#8 Execution](https://github.com/owasikohu/reaperctl/issues/8) → [#9 Track API](https://github.com/owasikohu/reaperctl/issues/9) → [#10 E2E](https://github.com/owasikohu/reaperctl/issues/10). Some independent tasks may overlap; follow each issue's explicit dependencies.
 - **M2:** [#11 Time](https://github.com/owasikohu/reaperctl/issues/11), [#12 Item/Take](https://github.com/owasikohu/reaperctl/issues/12), [#13 MIDI](https://github.com/owasikohu/reaperctl/issues/13), [#14 FX](https://github.com/owasikohu/reaperctl/issues/14), [#15 Batch](https://github.com/owasikohu/reaperctl/issues/15).
 - **M3:** [#16 Release](https://github.com/owasikohu/reaperctl/issues/16), [#17 optional MCP](https://github.com/owasikohu/reaperctl/issues/17).
+
+The optional MCP stdio adapter is available under `clients/mcp/` as a
+separate installation. Its initial four tools are validated through the
+official SDK client with a mock Lua host.
