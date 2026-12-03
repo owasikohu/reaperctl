@@ -61,3 +61,8 @@ v1 sends runnable Lua and uses project seconds and linear volume, MIDI channels 
 
 System methods accept an empty object. Discovery lists currently registered
 methods sorted by name. The runtime generates a fresh session ID when started.
+
+`project.inspect` reports BPM and `time_signature:{numerator,denominator}`
+at project time zero. `track.list` returns ordinary project tracks in arrange
+order as `{track_id,name,volume}`. Project IDs are opaque values assigned by
+the running adapter and retained for the runtime session.
