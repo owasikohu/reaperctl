@@ -34,3 +34,18 @@ Run in a **new disposable project**; never run destructive tests on an actual co
 - Unsupported/unverified OS scenarios
 - Security or compatibility limitations introduced
 Never state Windows/macOS/Linux all tested unless each was exercised.
+
+## M1 end-to-end verification
+
+Run `python3 tests/v2/test_e2e.py` with Lua 5.4 available as `lua5.4` or
+specified via `LUA`. This runs the external client and the real Lua transport
+against a simulated REAPER host and a temporary Unicode directory. It verifies
+the track edit sequence, stale snapshot rejection, and timeout without retry.
+
+On 2026-12-03, Windows REAPER 7.85/x64 with the WSL client answered
+`system.ping` and `project.inspect`. In a disposable project tab, a Unicode
+track name and GUID came back from create/list, the stale create was rejected
+with `CONFLICT` and `effects:none`, and one Undo returned the list to empty.
+In a second sequence, create, rename and −6 dB gain each reverted in one Undo.
+The original project tab was restored. Native macOS/Linux REAPER and native
+Windows client installations were not tested.
