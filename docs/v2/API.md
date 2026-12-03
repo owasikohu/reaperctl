@@ -1,6 +1,6 @@
 # v2 Semantic API contract (version 0.1)
 
-Wire envelope defined in IPC.md; this file governs method names, params/result semantics and errors. **Spec until implemented.** A focused initial API is better than mimicking every REAPER function.
+Wire envelope defined in IPC.md; this file governs method names, params/result semantics and errors. See TESTING.md for implementation verification. A focused initial API is better than mimicking every REAPER function.
 
 ## Invariants
 - Method names are statically registered `domain.verb`; no arbitrary Lua, raw `reaper.*` or auto-generated methods.
