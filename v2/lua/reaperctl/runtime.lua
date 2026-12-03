@@ -48,7 +48,10 @@ function runtime.start(directory, options)
       require('reaperctl.semantic.project')(registry, adapter)
       local execute = require('reaperctl.execution').new(host, adapter)
       require('reaperctl.semantic.track')(registry, adapter, execute)
-      require('reaperctl.semantic.item')(registry, adapter, execute, require('reaperctl.time').new(host))
+      local clock = require('reaperctl.time').new(host)
+      require('reaperctl.semantic.item')(registry, adapter, execute, clock)
+      require('reaperctl.semantic.midi')(registry, adapter, execute, clock,
+        require('reaperctl.midi_adapter')(host, adapter, clock))
       local queue = os.getenv('REAPERCTL_IPC_DIR') or (directory .. '.reaperctl-ipc')
       current.transport = require('reaperctl.ipc').open(queue, host)
       options.dispatch = registry.dispatch

@@ -88,3 +88,13 @@ the track-list pagination fields and return a snapshot. Item rows include
 `item.create_midi` takes `expected,track_id,start,duration` with project
 origin and endpoints within the first 24 hours. It creates a fresh empty
 in-project take with loop source disabled and returns `item_id,take_id,snapshot`.
+
+MIDI methods require `item_id,take_id`. `midi.notes.list` accepts standard
+pagination and returns `rows,hash,snapshot` plus page metadata. Each row has
+zero-based `index`, pitch, velocity, channel, selected, muted, and tagged
+project seconds start/duration. `insert` accepts `expected,notes` with 1–1000
+notes shaped as in the example. `transpose` takes
+`expected,hash,indices,semitones` and `delete` takes `expected,hash,indices`.
+Indices must be distinct, and hashes come from a fresh list call for the same
+take. Successful mutations return `count,snapshot`. Query again after edits.
+MIDI sorting is attempted even after a partial failure.
