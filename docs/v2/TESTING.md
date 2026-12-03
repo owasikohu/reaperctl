@@ -1,0 +1,36 @@
+# Verification plan (Codex and human)
+
+## Existing baseline (do not break)
+Run `python3 -m unittest discover -s tests -v` from repo root; this exercises the original v1 Python and REAPER bridge mock where Lua 5.4 is present. Existing test suite does not prove v2 correctness. Do not delete it.
+
+## New v2 automated tests
+Build a Lua 5.4 mock harness in tests/v2/. Add a simple test runner command and document it here in the first test-harness PR (expected `lua5.4 tests/v2/run.lua` if practical). Testing must not require real REAPER.
+Required levels:
+- JSON codec: object vs array, explicit empty [], null sentinel, UTF-8, control chars, duplicate keys, invalid tokens, NaN/Infinity, finite limits, depth/size limits.
+- IPC mock FS: two simultaneous client requests and unique IDs, half-written tmp ignored, claimed cannot replay, response publish failure preserves running, stale running never retried, correct response ID, invalid file names ignored.
+- Dispatcher: registration conflicts, unknown method, unknown/missing fields, bad number/string/array, handler exception mapping, no executable source.
+- Execution: one Undo begin/end for write, zero for read, cleanup attempts even after handler error, failed cleanup enters FAULTED, nested write rejected, stale snapshot rejected without editing.
+- Adapter/domain: missing/duplicate GUID, renamed track still resolved, undo and project-revision edge, volume conversions, time conversions when implemented.
+- Security: oversized payloads rejected pre-parse; no traceback leaks; request path traversal impossible via ID; arbitrary source cannot be dispatched.
+- Regression: original v1 tests keep passing.
+
+## Manual REAPER host smoke checklist
+Run in a **new disposable project**; never run destructive tests on an actual composition.
+1. Load v2/reaperctl.lua once as a REAPER Action; observe startup log and created v2 IPC dir.
+2. Send system.ping and project.inspect through a client writing the documented JSON files.
+3. Send track.create with fresh expected snapshot; confirm track exists and GUID/snapshot returned.
+4. Confirm track.list, track.rename and track.set_volume reflect UI values; undo a write once.
+5. Change project in GUI between inspect and write; confirm CONFLICT with effects=none.
+6. Send malformed JSON, partial tmp file, oversized request, duplicate ID: no Lua executed or crash; safe errors.
+7. Kill/stop REAPER while a request may be running; after restart confirm stale running is not automatically replayed and data is not duplicated.
+8. Restart loader and test stop/re-run behavior; verify two REAPER processes sharing one IPC dir is documented as unsupported.
+9. Test paths with spaces/Unicode and host-local Windows/macOS/Linux where machines are available.
+10. Check CLI and REAPER see same directory (particularly WSL/Windows). Timeout is marked unknown; clients do not retry mutation automatically.
+
+## Evidence template for PR
+- Commands run and pass/fail/skip counts
+- Environment: OS, REAPER version, Lua version
+- Screenshots or exact observed UI state for manual host checks (when available)
+- Unsupported/unverified OS scenarios
+- Security or compatibility limitations introduced
+Never state Windows/macOS/Linux all tested unless each was exercised.

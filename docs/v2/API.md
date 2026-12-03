@@ -1,0 +1,60 @@
+# v2 Semantic API contract (version 0.1)
+
+Wire envelope defined in IPC.md; this file governs method names, params/result semantics and errors. **Spec until implemented.** A focused initial API is better than mimicking every REAPER function.
+
+## Invariants
+- Method names are statically registered `domain.verb`; no arbitrary Lua, raw `reaper.*` or auto-generated methods.
+- Semantic API uses GUIDs, not track names, as mutation selectors. Track names may duplicate. No implicit name-based resolution.
+- All state-changing project edits require a current `params.expected` snapshot. Read inspect/query first; check before mutation. Project state change count is a best-effort optimistic guard, **not** a lock for plugin state/Undo history.
+- REAPER object pointers never cross IPC. No stable IDs for individual MIDI notes; use indices only with freshness checks.
+- JSON numbers finite, strings valid UTF-8, booleans strict, unknown fields rejected. Results contain stable explicit field names; no raw REAPER userdata or functions.
+- Return errors as `{code,message,effects,details?}`; never send stack traces. `effects` = `none|partial|unknown` on failure, and `unknown` conservatively if mutation might have started.
+
+## Stage M1 methods (implement these first)
+| Method | Params | Result | Mode |
+|---|---|---|---|
+| `system.ping` | {} | {status, protocol, session_id} | read |
+| `system.list_methods` | {} | {methods:[{name,description,mode}]} | read |
+| `project.inspect` | {} | {snapshot, name, track_count, bpm, time_signature} | read |
+| `track.list` | {limit?,offset?} | {snapshot,rows,offset,limit,has_more,next_offset?} | read |
+| `track.create` | {expected,name} | {track_id,snapshot} | write |
+| `track.rename` | {expected,track_id,name} | {track_id,snapshot} | write |
+| `track.set_volume` | {expected,track_id,volume} | {track_id,snapshot} | write |
+
+Snapshot: `{"project_id":"<opaque current-session identifier>","revision":0}`. ID is not persisted across REAPER sessions; revision comes from REAPER state change counter. Scope first release to **active project**, reject unsupported cross-project requests. Include snapshot in read results and successful edits.
+
+Volume: `{"unit":"db","value":-6.0}` or `{"unit":"silence"}`; silence is linear gain 0, not track mute. Conversion to REAPER linear D_VOL occurs inside adapter. Limit finite dB range via documented validation and tests, not guessed default.
+Pagination: offset integer >= 0, limit default 100, bounded <= 1000. Empty `rows` serializes as [] not {}.
+IDs: externally `track_id` is a GUID; internally resolve each request and validate pointers; don't cache across Undo. `track.create` appends by default and allows duplicate names.
+
+## Stage M2 methods — specify schema in each corresponding PR before implementing
+- `item.list`, `item.create_midi`, `take.list`
+- `midi.notes.list`, `midi.notes.insert`, `midi.notes.transpose`, `midi.notes.delete`
+- `fx.list`, `fx.add`, `fx.set_parameter`
+- `transport.get_state`, `transport.play`, `transport.stop` (commands, no edit Undo)
+- Additional high-level composite methods only after a real music-making use case tests them.
+
+MIDI insert draft:
+~~~json
+{
+  "method":"midi.notes.insert",
+  "params":{
+    "expected":{"project_id":"proj-1","revision":3},
+    "item_id":"{ITEM-GUID}",
+    "take_id":"{TAKE-GUID}",
+    "notes":[{"pitch":60,"velocity":100,"channel":1,"start":{"unit":"qn","origin":"project","value":0},"duration":{"unit":"qn","value":1}}]
+  }
+}
+~~~
+Positions and durations are different types. Units in v2: seconds and project QN; internal MIDI PPQ only inside adapter. Explicitly distinguish project and item origin. Time conversion depends on tempo map and start position; do not convert durations independently of position. MIDI external channel 1–16, adapter 0–15, pitch 0–127, velocity 1–127. Preserve v1's conservative restrictions for pooled/looped/file-backed MIDI until independently tested.
+
+FX: start with track main FX chain. Never promise a plugin exists; fail with unsupported/not-found. normalized parameter 0..1; no assumption of linear Hz mapping. FX identity includes owning track and FX GUID. Keep Take FX, input FX, FX containers out of initial scope.
+
+## Error taxonomy
+`INVALID_REQUEST`, `INVALID_PARAMS`, `METHOD_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `CONFLICT`, `UNSUPPORTED`, `EXECUTION_FAILED`, `INTERNAL_ERROR`, `BUSY`. Validation errors before writing have effects=none. If write started and fails, effects=partial only if known, else unknown. Transport failures are distinct from handler errors.
+
+## Batch & transactions
+Do **not** ship generic batch in M1. Implement small single-method write calls first; one Undo block per write. Later `system.batch` must validate before write, group Undo once, stop on first execution error, return per-operation progress; it is never automatic rollback. No arbitrary script-based batch. No nested execution by default.
+
+## v1 migration notes
+v1 sends runnable Lua and uses project seconds and linear volume, MIDI channels 0–15; v2 sends JSON methods, supports tagged time, dB/silence volume, and channels 1–16. The wire/API are NOT interchangeable. Keep v1 tests intact and add explicit conversion examples when v2 features land.
