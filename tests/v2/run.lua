@@ -20,6 +20,7 @@ require('test_execution')(test)
 require('test_track')(test)
 require('test_time')(test)
 require('test_item')(test)
+require('test_midi')(test)
 test('mock defer runs one queued callback per tick', function()
   local host, tick = require('mock_reaper')()
   local calls = 0
