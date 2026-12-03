@@ -15,6 +15,7 @@ require('test_json')(test)
 require('test_runtime')(test)
 require('test_ipc')(test)
 require('test_dispatcher')(test)
+require('test_project')(test)
 test('mock defer runs one queued callback per tick', function()
   local host, tick = require('mock_reaper')()
   local calls = 0

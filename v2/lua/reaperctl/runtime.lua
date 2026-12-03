@@ -44,6 +44,7 @@ function runtime.start(directory, options)
       local registry = require('reaperctl.dispatcher').new()
       local session_id = host.genGuid()
       require('reaperctl.semantic.system')(registry, session_id)
+      require('reaperctl.semantic.project')(registry, require('reaperctl.adapter').new(host, session_id))
       local queue = os.getenv('REAPERCTL_IPC_DIR') or (directory .. '.reaperctl-ipc')
       current.transport = require('reaperctl.ipc').open(queue, host)
       options.dispatch = registry.dispatch
