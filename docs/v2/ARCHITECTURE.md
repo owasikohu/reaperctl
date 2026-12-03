@@ -52,3 +52,10 @@ Add modules for MIDI, items, takes, FX after the vertical slice; avoid placehold
 - reaper API passed to adapter; Lua clock/file primitives injectable for tests as needed.
 - Dispatcher accepts registered handlers and context; no global module self-start during require.
 - Preserve stable test seams; avoid a framework/DI container.
+
+The loader passes its directory, including the trailing path separator, to
+`runtime.start(directory)`. Lua 5.4 uses `;` as the
+package path separator and `?` as the module name placeholder. The loader
+rejects directories containing either character and reports bootstrap failures
+in the REAPER console. The standalone loader tests use mock Windows, UNC and
+Unix paths. Run `lua5.4 tests/v2/loader_test.lua` from the repository root.
