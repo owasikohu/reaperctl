@@ -50,6 +50,19 @@ function adapter.new(host, session_id)
     return {snapshot=api.snapshot(project), name=host.GetProjectName(project),
       track_count=api.count(project), bpm=bpm, time_signature={numerator=numerator, denominator=denominator}}
   end
+  function api.append(project)
+    local index = api.count(project)
+    host.InsertTrackAtIndex(index, true)
+    assert(api.count(project) == index+1, 'Track insertion failed')
+    return api.track(project,index)
+  end
+  function api.rename(track, name)
+    assert(host.GetSetMediaTrackInfo_String(track,'P_NAME',name,true), 'Track rename failed')
+  end
+  function api.set_volume(track, volume)
+    assert(host.SetMediaTrackInfo_Value(track,'D_VOL',adapter.to_gain(volume)), 'Track volume failed')
+  end
+  function api.track_id(track) return host.GetTrackGUID(track) end
   return api
 end
 

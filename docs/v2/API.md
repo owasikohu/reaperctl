@@ -66,3 +66,8 @@ methods sorted by name. The runtime generates a fresh session ID when started.
 at project time zero. `track.list` returns ordinary project tracks in arrange
 order as `{track_id,name,volume}`. Project IDs are opaque values assigned by
 the running adapter and retained for the runtime session.
+
+Track writes accept names of 1–4096 UTF-8 bytes without NUL. The initial edit
+range for dB is −120 through +12 inclusive. Silence sets linear gain to zero
+and preserves the mute setting. A failed rename after insertion reports
+`partial` and leaves the new track available to ordinary REAPER Undo.
