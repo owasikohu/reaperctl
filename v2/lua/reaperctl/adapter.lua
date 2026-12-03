@@ -54,7 +54,47 @@ function adapter.new(host, session_id)
     local index = api.count(project)
     host.InsertTrackAtIndex(index, true)
     assert(api.count(project) == index+1, 'Track insertion failed')
-    return api.track(project,index)
+    function api.item_id(item)
+    local ok,id = host.GetSetMediaItemInfo_String(item,'GUID','',false)
+    assert(ok)
+    return id
+  end
+  function api.take_id(take)
+    local ok,id = host.GetSetMediaItemTakeInfo_String(take,'GUID','',false)
+    assert(ok)
+    return id
+  end
+  function api.resolve_item(project,id)
+    local found
+    for i=0,host.CountMediaItems(project)-1 do
+      local item = host.GetMediaItem(project,i)
+      assert(item and host.ValidatePtr2(project,item,'MediaItem*'))
+      if api.item_id(item)==id then
+        if found then return nil,'CONFLICT' end
+        found=item
+      end
+    end
+    return found, not found and 'RESOURCE_NOT_FOUND' or nil
+  end
+  function api.item_bounds(item)
+    return host.GetMediaItemInfo_Value(item,'D_POSITION'),host.GetMediaItemInfo_Value(item,'D_LENGTH')
+  end
+  function api.item_count(track) return host.CountTrackMediaItems(track) end
+  function api.item_at(track,index) return assert(host.GetTrackMediaItem(track,index)) end
+  function api.take_count(item) return host.CountTakes(item) end
+  function api.take_at(item,index) return assert(host.GetTake(item,index)) end
+  function api.active_take(item) return host.GetActiveTake(item) end
+  function api.describe_take(take, active)
+    return {take_id=api.take_id(take),name=host.GetTakeName(take),
+      midi=host.TakeIsMIDI(take),active=take==active}
+  end
+  function api.create_midi(track,start,finish)
+    return assert(host.CreateNewMIDIItemInProj(track,start,finish,false),'MIDI item creation failed')
+  end
+  function api.disable_loop(item)
+    assert(host.SetMediaItemInfo_Value(item,'B_LOOPSRC',0),'Cannot disable loop source')
+  end
+  return api.track(project,index)
   end
   function api.rename(track, name)
     assert(host.GetSetMediaTrackInfo_String(track,'P_NAME',name,true), 'Track rename failed')
@@ -63,6 +103,46 @@ function adapter.new(host, session_id)
     assert(host.SetMediaTrackInfo_Value(track,'D_VOL',adapter.to_gain(volume)), 'Track volume failed')
   end
   function api.track_id(track) return host.GetTrackGUID(track) end
+  function api.item_id(item)
+    local ok,id = host.GetSetMediaItemInfo_String(item,'GUID','',false)
+    assert(ok)
+    return id
+  end
+  function api.take_id(take)
+    local ok,id = host.GetSetMediaItemTakeInfo_String(take,'GUID','',false)
+    assert(ok)
+    return id
+  end
+  function api.resolve_item(project,id)
+    local found
+    for i=0,host.CountMediaItems(project)-1 do
+      local item = host.GetMediaItem(project,i)
+      assert(item and host.ValidatePtr2(project,item,'MediaItem*'))
+      if api.item_id(item)==id then
+        if found then return nil,'CONFLICT' end
+        found=item
+      end
+    end
+    return found, not found and 'RESOURCE_NOT_FOUND' or nil
+  end
+  function api.item_bounds(item)
+    return host.GetMediaItemInfo_Value(item,'D_POSITION'),host.GetMediaItemInfo_Value(item,'D_LENGTH')
+  end
+  function api.item_count(track) return host.CountTrackMediaItems(track) end
+  function api.item_at(track,index) return assert(host.GetTrackMediaItem(track,index)) end
+  function api.take_count(item) return host.CountTakes(item) end
+  function api.take_at(item,index) return assert(host.GetTake(item,index)) end
+  function api.active_take(item) return host.GetActiveTake(item) end
+  function api.describe_take(take, active)
+    return {take_id=api.take_id(take),name=host.GetTakeName(take),
+      midi=host.TakeIsMIDI(take),active=take==active}
+  end
+  function api.create_midi(track,start,finish)
+    return assert(host.CreateNewMIDIItemInProj(track,start,finish,false),'MIDI item creation failed')
+  end
+  function api.disable_loop(item)
+    assert(host.SetMediaItemInfo_Value(item,'B_LOOPSRC',0),'Cannot disable loop source')
+  end
   return api
 end
 

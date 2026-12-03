@@ -79,3 +79,12 @@ finite strictly positive value. Duration units can differ from position units.
 QN durations add to the starting QN before conversion back to seconds, so
 crossing a tempo change uses both tempos. Time signature changes do not reset
 QN. Negative positions and bar/beat coordinates are outside this API.
+
+`item.list` takes `track_id`, and `take.list` takes `item_id`. Both accept
+the track-list pagination fields and return a snapshot. Item rows include
+`item_id` and tagged `start`/`duration` in seconds. Take rows include
+`take_id,name,midi,active`. Items with no takes return an empty take list.
+
+`item.create_midi` takes `expected,track_id,start,duration` with project
+origin and endpoints within the first 24 hours. It creates a fresh empty
+in-project take with loop source disabled and returns `item_id,take_id,snapshot`.
