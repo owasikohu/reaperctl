@@ -108,3 +108,13 @@ shortcuts are outside this method. `fx.set_parameter` takes
 `expected,track_id,fx_id,parameter,value`. Parameter indices start at zero.
 Containers may appear in summaries and are excluded from parameter operations.
 Successful writes return the FX GUID and a fresh snapshot.
+
+After M1, `system.batch` accepts `{expected,operations}` with 1–32 entries
+`{method,params}`. The initial allowlist is `track.rename` and
+`track.set_volume`. Operation params match the individual methods with
+`expected` supplied once at the batch level. Use existing GUIDs throughout.
+Operations run in order under one Undo block. Success returns
+`{applied_count,results,snapshot}`. A target preflight failure or an apply
+failure supplies `error.details.applied_count` and zero-based
+`operation_index`. If cleanup fails, the execution error takes precedence.
+The first failure stops the batch. Previous successful edits can remain.
