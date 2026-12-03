@@ -72,3 +72,34 @@ The tested host is Windows REAPER 7.85/x64 with a WSL client, including a
 Unicode queue path. Linux Lua 5.4.6 with mocks covers automated tests.
 Native Windows clients and native macOS/Linux REAPER remain unverified.
 See the [verification plan](../docs/v2/TESTING.md) for commands and evidence.
+
+## CLI for Codex and OpenCode
+
+Use `v2/reaperctl` from the repository root on POSIX. On Windows run
+`python v2/client.py` with the same arguments.
+
+~~~sh
+v2/reaperctl ping
+v2/reaperctl methods
+v2/reaperctl describe track.create
+v2/reaperctl call project.inspect
+v2/reaperctl call track.create request.json
+v2/reaperctl call track.list - < page.json
+~~~
+
+The JSON file or stdin contains the method's **params object**. Inline JSON
+and the legacy `python3 v2/client.py METHOD [JSON|-]` form remain supported.
+The CLI writes one JSON reply to stdout. Exit codes are 0 for success, 1 for
+method or transport failure, 2 for command-line input errors on stderr, 124
+for timeout and 130 for Ctrl-C.
+
+Read `describe` and inspect the active project before writing. For an edit,
+copy the current snapshot into `expected` and use the returned GUIDs. On
+`CONFLICT`, inspect again and check that the requested edit still applies.
+After a timeout or an error with `effects: "unknown"` or `"partial"`, inspect
+the project before deciding how to recover. Undo is available in REAPER.
+
+If the runtime fails to start after a crash, stop all instances using the
+queue, examine pending/running/response files, and remove the stale
+`runtime.owner` marker before restarting. See the [IPC protocol](../docs/v2/IPC.md)
+for startup behaviour and the filesystem trust boundary.

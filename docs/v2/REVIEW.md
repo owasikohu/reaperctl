@@ -23,3 +23,21 @@ Inspected at main commit `4ed861c9255c6de25e9b174ec85cfa5b1398100f` (2026-12-03 
 
 ## Migration approach
 Do not edit root v1 files during M0/M1. Make v2 usable side-by-side, then introduce explicit examples and comparison tables. Review whether one root CLI can add --protocol v2 **after** core is stable. A dedicated migration/release PR decides whether to move v2 to repo root; no implicit replacement.
+
+## v2 maintenance audit
+
+- Removed duplicate Item/Take method definitions accidentally nested inside
+  track insertion. The public return shapes are preserved.
+- Verified against the [official REAPER Lua API](https://www.reaper.fm/sdk/reascript/reascripthelp.html)
+  that project name is a single string, time signature returns numerator,
+  denominator and tempo in that order, and the second MIDI_CountEvts return
+  is the note count. Zero events is valid. Checked MIDI hash and FX parameter
+  lookup/setter signatures and re-exercised the corresponding methods on host.
+- Guarded IPC startup against ordinary duplicate launches, reject pending
+  requests present at startup and enforce deadlines sent by the client.
+  Ownership remains advisory against simultaneous launches. Queue data is
+  trusted to be normal local files supplied by cooperating processes.
+- Guarded malformed execution results and preserve known responses if local
+  file cleanup fails. Platforms and failure effects are covered in IPC.md.
+- The standard-library CLI replaces the optional external adapter. Discovery
+  describes parameters and results without adding a schema validator.

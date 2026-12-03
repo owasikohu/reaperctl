@@ -6,13 +6,19 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'v2'))
-from client import call
+from client import call, parse_json
 
 
 class FileProtocolTests(unittest.TestCase):
+    def test_strict_cli_json(self):
+        for raw in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":1e999}', b'"\xff"'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                parse_json(raw)
+
     def test_timeout_only_cancels_pending_and_never_retries(self):
         with tempfile.TemporaryDirectory() as path:
             directory = Path(path)
@@ -20,6 +26,28 @@ class FileProtocolTests(unittest.TestCase):
             self.assertEqual(status, 124)
             self.assertEqual(reply['error']['effects'], 'unknown')
             self.assertEqual(list(directory.iterdir()), [])
+
+    def test_response_symlink_is_not_followed(self):
+        with tempfile.TemporaryDirectory() as path:
+            directory = Path(path)
+            target = directory / 'target'
+            target.write_text('private data', encoding='utf-8')
+            response = directory / ('response-' + 'a'*32 + '.json')
+            import client
+            original = Path.rename
+
+            def publish(src, dst):
+                result = original(src, dst)
+                response.symlink_to(target)
+                return result
+
+            with patch.object(client.uuid, 'uuid4', return_value=type('ID', (), {'hex':'a'*32})()), \
+                 patch.object(Path, 'rename', publish):
+                reply, code = call(directory, 'system.ping', {})
+            self.assertEqual(code, 1)
+            self.assertEqual(reply['error']['effects'], 'unknown')
+            self.assertTrue(response.is_symlink())
+            self.assertEqual(target.read_text(encoding='utf-8'), 'private data')
 
     def test_client_runtime_and_track_edit(self):
         with tempfile.TemporaryDirectory(prefix='音楽 queue ') as path:
@@ -32,9 +60,10 @@ class FileProtocolTests(unittest.TestCase):
                     host.stdin.flush()
                     self.assertEqual(host.stdout.readline(), 'tick\n')
 
-                def request(method, params=None, success=True):
-                    cmd = [sys.executable, str(ROOT/'v2/client.py'), method,
-                           json.dumps(params or {}), '--ipc-dir', path, '--timeout', '2']
+                def request(method, params=None, success=True, arguments=None):
+                    cmd = [sys.executable, str(ROOT/'v2/client.py'),
+                           *(arguments or [method, json.dumps(params or {})]),
+                           '--ipc-dir', path, '--timeout', '2']
                     with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True) as client:
                         while client.poll() is None:
                             tick()
@@ -44,12 +73,18 @@ class FileProtocolTests(unittest.TestCase):
                     return response.get('result', response.get('error'))
 
                 try:
-                    self.assertEqual(request('system.ping')['status'], 'ready')
+                    self.assertEqual(request(None, arguments=['ping'])['status'], 'ready')
+                    methods = request(None, arguments=['methods'])['methods']
+                    self.assertTrue(all('schema' in method for method in methods))
+                    schema = request(None, arguments=['describe', 'track.create'])['schema']
+                    self.assertIn('expected',schema['required'])
                     before = request('project.inspect')
                     self.assertEqual(before['track_count'], 0)
                     self.assertEqual(request('track.list')['rows'], [])
                     edit = {'name': '検証', 'expected': before['snapshot']}
-                    track = request('track.create', edit)
+                    params_path = directory / 'parameters.json'
+                    params_path.write_text(json.dumps(edit),encoding='utf-8')
+                    track = request(None, arguments=['call','track.create',str(params_path)])
                     self.assertEqual(request('track.list')['rows'][0]['track_id'], track['track_id'])
                     self.assertEqual(request('track.create', edit, False)['code'], 'CONFLICT')
                     self.assertEqual(request('project.inspect')['track_count'], 1)

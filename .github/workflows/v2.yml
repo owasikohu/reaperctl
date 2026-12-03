@@ -1,0 +1,30 @@
+name: reaperctl tests
+on:
+  push:
+    branches: [v2]
+  pull_request:
+    branches: [v2]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Lua 5.4
+        run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: Lua syntax and unit tests
+        run: |
+          find v2 tests/v2 -name '*.lua' -print0 | xargs -0 -r -n1 luac5.4 -p
+          lua5.4 tests/v2/run.lua
+          lua5.4 tests/v2/loader_test.lua
+      - name: Python syntax and regression tests
+        run: |
+          python -m compileall -q v2 tests reaperctl.py semantic.py
+          python tests/v2/test_e2e.py
+          python -m unittest discover -s tests -v

@@ -119,7 +119,15 @@ failure supplies `error.details.applied_count` and zero-based
 `operation_index`. If cleanup fails, the execution error takes precedence.
 The first failure stops the batch. Previous successful edits can remain.
 
-The [optional external MCP adapter](../../clients/mcp/README.md) exposes
-ping, project inspection, track listing and track creation with bounded
-schemas. It uses the v2 file client and keeps the same snapshot and timeout
-semantics.
+### Discovery
+
+`system.list_methods` returns a `schema` for each built-in method. Its
+`required` and `optional` maps associate field names with types and limits.
+`result` describes the response shape. The schemas are compact descriptions,
+with nested types documented here. Validation remains in each Lua handler.
+
+- `snapshot` is `{project_id,revision}` copied from a current read.
+- A page contains `rows,offset,limit,has_more,snapshot` and optional `next_offset`.
+- `position` and `duration` use the tagged time types documented above.
+
+Use `reaperctl describe METHOD` to retrieve one method from the live registry.

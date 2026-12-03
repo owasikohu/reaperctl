@@ -66,3 +66,21 @@ The mock filesystem validates no-replace rename behavior and Unicode names.
 Native Windows client operation, macOS/Linux REAPER, restart recovery after
 forced process termination, and host behavior with shared MIDI sources
 remain to be verified in their respective environments.
+
+## Maintenance audit
+
+GitHub Actions runs the Lua syntax and unit checks, CLI file IPC tests, and v1
+regressions on Linux. It uses Lua 5.4 and Python 3.12. Local commands are
+`lua5.4 tests/v2/run.lua`, `lua5.4 tests/v2/loader_test.lua`,
+`python3 tests/v2/test_e2e.py`, and
+`python3 -m unittest discover -s tests -v`. Set `LUA` for Python test runs
+if Lua 5.4 is installed under a different executable name.
+
+On 2026-12-04 the audit build answered `describe track.create` and all 18
+registered methods through Windows REAPER 7.85/x64 and WSL using an Action
+path with spaces and Unicode. A disposable tab passed the track batch, MIDI
+delete and FX parameter Undo checks. The original composition's snapshot
+was unchanged. Crash recovery, two Windows processes racing to claim a
+queue, native Windows CLI, native macOS/Linux REAPER, and shared MIDI sources
+were not exercised on the real host. Ownership, invalid files, response
+publication failure and restart recovery have mock coverage.

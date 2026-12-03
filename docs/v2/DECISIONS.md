@@ -10,7 +10,7 @@
 - D-007: No required SWS/ReaPack/LuaSocket/native binary. Vendored pure Lua JSON library allowed with preserved license.
 - D-008: Cross-platform portability tested rather than assumed. v1 must continue to work until an intentional migration.
 - D-009: Separate IPC directory for v2. One REAPER runtime per directory, not multi-host distributed locking.
-- D-010: Early versioned contract is narrow. Schema generators, advanced batch, MCP transport and cross-plugin semantics wait until core is tested.
+- D-010: Early versioned contract is narrow. Schema generators, advanced batch and cross-plugin semantics wait until core is tested.
 
 - D-011: Bundle a repository-maintained pure Lua 5.4 codec under the existing BSD-3-Clause license (included beside the module). The encoder builds on v1 and the decoder implements the strict v2 grammar. This keeps the required validation in one module without maintaining a third-party fork. Plain Lua tables are objects, explicitly tagged tables are arrays, and a sentinel represents JSON null.
 

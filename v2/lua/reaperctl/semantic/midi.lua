@@ -75,7 +75,7 @@ return function(registry,adapter,execute,clock,midi)
       local s,e=clock.interval(project,note.start,note.duration,pos)
       if not s or s<pos-1e-9 or e>pos+length+1e-9 then return end
       local first,last=clock.ppq(take,s),clock.ppq(take,e)
-      if not (first>-math.huge and last<math.huge and math.floor(last+.5)>math.floor(first+.5)) then return end
+      if not (first>=-2147483648 and last<=2147483647 and math.floor(last+.5)>math.floor(first+.5)) then return end
       edits[#edits+1]=function() midi.insert(take,first,last,note) end
     end
     return edits

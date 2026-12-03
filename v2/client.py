@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import sys
+import stat
 import time
 import uuid
 
@@ -20,8 +21,14 @@ def call(directory, method, params, timeout=5):
     running = directory / ('running-' + request_id + '.json')
     published = False
     owns_temp = False
+    owns_request = False
     try:
-        data = json.dumps(dict(protocol=PROTOCOL,id=request_id,method=method,params=params),
+        if not stat.S_ISDIR(directory.lstat().st_mode):
+            raise ValueError('Expected a real IPC directory')
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError('Invalid timeout')
+        data = json.dumps(dict(protocol=PROTOCOL,id=request_id,method=method,params=params,
+                               expires_at=math.ceil(time.time() + timeout)),
                           allow_nan=False, ensure_ascii=False).encode('utf-8')
         if len(data) > 1024**2:
             raise ValueError('Request exceeds 1 MiB')
@@ -33,12 +40,15 @@ def call(directory, method, params, timeout=5):
         # Cooperating clients reserve a unique ID by exclusive creation of its temp file.
         if any(os.path.lexists(p) for p in (request, response, running, response.with_suffix('.tmp'))):
             raise ValueError('Request ID collision')
+        published = True  # A signal after rename must report unknown effects.
         temporary.rename(request)
+        owns_request = True
         owns_temp = False
-        published = True
         deadline = time.monotonic() + timeout
         while True:
             try:
+                if not stat.S_ISREG(response.lstat().st_mode):
+                    raise ValueError('Expected a regular response file')
                 with response.open('rb') as stream:
                     data = stream.read(8 * 1024**2 + 1)
             except FileNotFoundError:
@@ -46,20 +56,21 @@ def call(directory, method, params, timeout=5):
             else:
                 if len(data) > 8 * 1024**2:
                     raise ValueError('Response exceeds 8 MiB')
-                def unique_fields(pairs):
-                    result = dict(pairs)
-                    if len(result) != len(pairs):
-                        raise ValueError('Duplicate response field')
-                    return result
-                def invalid_number(_):
-                    raise ValueError('Invalid response number')
-                payload = json.loads(data.decode('utf-8'),object_pairs_hook=unique_fields,
-                                     parse_constant=invalid_number)
+                payload = parse_json(data)
                 if (not isinstance(payload,dict) or payload.get('protocol') != PROTOCOL
                         or payload.get('id') != request_id or type(payload.get('ok')) is not bool
                         or ('result' in payload) != payload['ok'] or ('error' in payload) == payload['ok']):
                     raise ValueError('Invalid response envelope')
-                response.unlink()
+                if not payload['ok']:
+                    error = payload['error']
+                    if (not isinstance(error, dict) or not isinstance(error.get('code'), str)
+                            or not isinstance(error.get('message'), str)
+                            or error.get('effects') not in ('none', 'partial', 'unknown')):
+                        raise ValueError('Invalid response error')
+                try:
+                    response.unlink()
+                except OSError:
+                    pass  # A validated result remains known if cleanup fails.
                 return payload, 0 if payload['ok'] else 1
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -69,7 +80,7 @@ def call(directory, method, params, timeout=5):
         return failure(request_id, 'TRANSPORT_ERROR', 'Request interrupted or transport failed.',
                        'unknown' if published else 'none'), 130 if isinstance(exc, KeyboardInterrupt) else 1
     finally:
-        for path, owned in ((temporary, owns_temp), (request, published)):
+        for path, owned in ((temporary, owns_temp), (request, owns_request)):
             if owned:
                 try:
                     path.unlink(missing_ok=True)
@@ -82,23 +93,80 @@ def failure(request_id, code, message, effects):
                 error=dict(code=code,message=message,effects=effects))
 
 
+def parse_json(data):
+    def unique_fields(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate JSON key')
+        return result
+
+    def finite(value):
+        number = float(value)
+        if not math.isfinite(number):
+            raise ValueError('Nonfinite JSON number')
+        return number
+
+    return json.loads(data.decode('utf-8'), object_pairs_hook=unique_fields,
+                      parse_constant=finite, parse_float=finite)
+
+
+def read_params(value, file_mode):
+    if value is None:
+        return {}
+    if value == '-':
+        data = sys.stdin.buffer.read(1024**2 + 1)
+    elif file_mode and not value.lstrip().startswith('{'):
+        with Path(value).open('rb') as stream:
+            data = stream.read(1024**2 + 1)
+    else:
+        data = value.encode('utf-8')
+    if len(data) > 1024**2:
+        raise ValueError('Parameters exceed 1 MiB')
+    params = parse_json(data)
+    if type(params) is not dict:
+        raise ValueError('params must be a JSON object')
+    return params
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('method')
-    parser.add_argument('params', nargs='?', default='{}', help='JSON object or - for stdin')
+    parser = argparse.ArgumentParser(description=__doc__,
+        epilog='Commands: ping, methods, describe METHOD, call METHOD [FILE|-|JSON].')
+    parser.add_argument('command')
+    parser.add_argument('arguments', nargs='*')
     parser.add_argument('--ipc-dir', type=Path, default=Path(
         os.environ.get('REAPERCTL_IPC_DIR') or Path(__file__).resolve().parent / '.reaperctl-ipc'))
     parser.add_argument('--timeout', type=float, default=5)
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error('timeout must be finite and positive')
+    command, arguments = args.command, args.arguments
+    if command in ('ping', 'methods'):
+        if arguments:
+            parser.error('unexpected argument')
+        method, value = {'ping':'system.ping','methods':'system.list_methods'}[command], None
+    elif command in ('describe', 'call'):
+        if not arguments or len(arguments) > (1 if command == 'describe' else 2):
+            parser.error('expected METHOD and optional params for call')
+        method = 'system.list_methods' if command == 'describe' else arguments[0]
+        value = arguments[1] if len(arguments) == 2 else None
+    else:
+        if len(arguments) > 1:
+            parser.error('expected at most one JSON argument')
+        method, value = command, arguments[0] if arguments else None
     try:
-        params = json.loads(sys.stdin.read() if args.params == '-' else args.params)
-    except (ValueError, RecursionError):
-        parser.error('params must be valid JSON')
-    if type(params) is not dict:
-        parser.error('params must be a JSON object')
-    reply, status = call(args.ipc_dir, args.method, params, args.timeout)
+        params = read_params(value, command == 'call')
+    except (OSError, ValueError, RecursionError) as exc:
+        parser.error(f'invalid params: {exc}')
+    except KeyboardInterrupt:
+        return 130
+    reply, status = call(args.ipc_dir, method, params, args.timeout)
+    if command == 'describe' and status == 0:
+        methods = reply['result']['methods']
+        match = next((row for row in methods if row['name'] == arguments[0]), None)
+        if match is None:
+            reply, status = failure(reply['id'], 'METHOD_NOT_FOUND', 'Unknown method', 'none'), 1
+        else:
+            reply['result'] = match
     print(json.dumps(reply, ensure_ascii=True))
     return status
 

@@ -28,12 +28,12 @@ function runtime.start(directory, options)
     local ok = pcall(function()
       local now = host.time_precise()
       if now >= due then
-        due = now + 0.020
-        current.transport.poll(function(request)
+        local handled = current.transport.poll(function(request)
           local success, response = pcall(options.dispatch, request)
           if success then return response end
           return {ok=false, error={code='INTERNAL_ERROR', message='Request failed', effects='unknown'}}
         end)
+        due = now + (handled and 0.020 or 0.050)
       end
       host.defer(tick)
     end)
@@ -55,7 +55,7 @@ function runtime.start(directory, options)
         require('reaperctl.midi_adapter')(host, adapter, clock))
       require('reaperctl.semantic.fx')(registry,adapter,execute,require('reaperctl.fx_adapter')(host))
       local queue = os.getenv('REAPERCTL_IPC_DIR') or (directory .. '.reaperctl-ipc')
-      current.transport = require('reaperctl.ipc').open(queue, host)
+      current.transport = require('reaperctl.ipc').open(queue, host, nil, session_id)
       options.dispatch = registry.dispatch
     end
     assert(type(options.dispatch) == 'function', 'Dispatcher unavailable')

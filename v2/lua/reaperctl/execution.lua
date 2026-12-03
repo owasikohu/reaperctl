@@ -5,7 +5,13 @@ function execution.new(host, adapter)
   local busy, faulted = false, false
   return function(mode, expected, prepare)
     if busy then return failure('BUSY', 'Nested execution is unavailable') end
-    if mode ~= 'write' then return prepare() end
+    if mode ~= 'write' then
+      busy = true
+      local ok, result = pcall(prepare)
+      busy = false
+      if not ok then error(result, 0) end
+      return result
+    end
     if faulted then return failure('BUSY', 'Restart runtime after failed edit cleanup') end
     busy = true
     local project, undo, refresh, entered, changed
@@ -42,6 +48,11 @@ function execution.new(host, adapter)
     if faulted or not ok then
       return failure('EXECUTION_FAILED', faulted and 'Edit cleanup failed' or 'Edit failed',
         changed and 'partial' or (entered or undo) and 'unknown' or 'none')
+    end
+    if type(result) ~= 'table' or type(result.ok) ~= 'boolean'
+      or (result.ok and type(result.result) ~= 'table')
+      or (not result.ok and type(result.error) ~= 'table') then
+      return failure('INTERNAL_ERROR','Invalid edit result',changed and 'partial' or entered and 'unknown' or 'none')
     end
     if entered and result.ok then
       local snapshot_ok, snapshot = pcall(adapter.snapshot, project)

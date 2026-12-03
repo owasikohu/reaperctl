@@ -177,3 +177,8 @@ return {
 ## License
 
 [BSD 3-Clause License](LICENSE)
+
+## v2
+
+The JSON File IPC and agent CLI are documented in the [v2 installation and
+CLI guide](v2/README.md). The commands above are for the original v1 bridge.

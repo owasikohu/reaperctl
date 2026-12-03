@@ -3,14 +3,14 @@
 Read docs/v2/README.md, ARCHITECTURE.md, IPC.md, API.md, ROADMAP.md, and TESTING.md before making changes. These documents are the **v2 contract**; if an issue conflicts, discuss it in the PR and update the docs with the chosen resolution.
 
 ## Scope and priorities
-- Implement one GitHub issue per focused PR; reference the issue and list acceptance criteria in the PR.
+- Open focused PRs against v2 and list acceptance criteria and validation evidence.
 - Keep v1 (bridge.lua, semantic.lua, semantic.py, reaperctl.py, existing tests/examples/docs) functional. Do not delete or refactor it without a dedicated migration issue.
 - Put new REAPER-side code in v2/reaperctl.lua and v2/lua/reaperctl/. Put v2 tests in tests/v2/. The versioned documents are docs/v2/.
 - REAPER-side execution uses **bundled Lua 5.4 only**, no Python ReaScript, LuaSocket, SWS, ReaPack, shelling out, network server, or compiled extension.
-- Client language is not part of the REAPER runtime contract. Existing Python 3 stdlib client/test infrastructure may be adapted for v2 but must remain optional to a REAPER installation.
+- Use the Python standard-library CLI as the supported external agent interface. Start with `v2/reaperctl methods` and `v2/reaperctl describe METHOD`. Keep the REAPER runtime dependency-free.
 - Reuse tested algorithms from v1 while changing the public transport from executable Lua to structured JSON.
 - Never execute a request as Lua source, expose raw reaper.* dispatch, or treat a restricted environment table as a security sandbox.
-- Focus on one vertical slice (system.ping → project.inspect → track.list → track.create) before expanding to MIDI, FX, or broad batch support.
+- Keep method discovery, validation, and versioned documentation aligned. Use the ping → inspect → create → Undo sequence as the baseline host smoke test.
 - Preserve REAPER's responsiveness: synchronous short requests, bounded work per defer tick, no sleep or blocking read within REAPER.
 
 ## Working rules
