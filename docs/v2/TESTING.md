@@ -4,7 +4,7 @@
 Run `python3 -m unittest discover -s tests -v` from repo root; this exercises the original v1 Python and REAPER bridge mock where Lua 5.4 is present. Existing test suite does not prove v2 correctness. Do not delete it.
 
 ## New v2 automated tests
-Build a Lua 5.4 mock harness in tests/v2/. Add a simple test runner command and document it here in the first test-harness PR (expected `lua5.4 tests/v2/run.lua` if practical). Testing must not require real REAPER.
+Run `lua5.4 tests/v2/run.lua` from the repository root. The runner fails on a test error and uses a fresh mock host for scheduler tests. It runs outside REAPER. Issue #2 covers the codec and scheduling test seam. Real REAPER and OS-specific IPC behavior are verified at later milestones.
 Required levels:
 - JSON codec: object vs array, explicit empty [], null sentinel, UTF-8, control chars, duplicate keys, invalid tokens, NaN/Infinity, finite limits, depth/size limits.
 - IPC mock FS: two simultaneous client requests and unique IDs, half-written tmp ignored, claimed cannot replay, response publish failure preserves running, stale running never retried, correct response ID, invalid file names ignored.

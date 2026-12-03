@@ -24,6 +24,7 @@ Failure:
 ~~~
 - Exactly one of result/error. Reject unknown top-level request fields, missing/wrong types, duplicate JSON keys, UTF-8 failures, BOM if unsupported, NaN/Infinity, deeply nested inputs, huge values. Malformed but correctly named request gets a safe structured failure response if possible.
 - v2 limits: requests 1 MiB, responses 8 MiB, nested JSON depth 64, at most one request executed per REAPER defer callback. Limits are implementation/benchmark targets; use bounded reads before JSON decode. Reject oversized requests before processing.
+- The Lua codec rejects a UTF-8 BOM, malformed UTF-8, isolated surrogate escapes, and duplicate decoded keys. Container depth starts at 1 for a root object or array. Numbers use Lua 5.4 integer/float precision, so applications requiring exact larger integers should use strings.
 - IPC owns protocol/id and serialized response. Dispatcher returns only `{ok=true,result=...}` or `{ok=false,error=...}`, with no knowledge of filenames.
 
 ## State transitions / cancellation
