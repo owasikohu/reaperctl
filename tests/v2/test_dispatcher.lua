@@ -1,0 +1,23 @@
+return function(test)
+  local dispatcher = require('reaperctl.dispatcher')
+  test('registry discovers only registered methods and validates params', function()
+    local r = dispatcher.new()
+    require('reaperctl.semantic.system')(r, 'session')
+    local reply = r.dispatch({method='system.ping', params={}})
+    assert(reply.ok and reply.result.session_id == 'session')
+    assert(#r.dispatch({method='system.list_methods', params={}}).result.methods == 2)
+    assert(r.dispatch({method='system.ping', params={extra=true}}).error.code == 'INVALID_PARAMS')
+    assert(r.dispatch({method='return os.execute()', params={}}).error.code == 'METHOD_NOT_FOUND')
+    assert(not pcall(require('reaperctl.semantic.system'), r, 'duplicate'))
+  end)
+  test('handler exceptions are sanitized and isolated', function()
+    local r = dispatcher.new()
+    require('reaperctl.semantic.system')(r, 'session')
+    r.register('test.write', 'test', 'write', function() return true end,
+      function() error('/private/file: injected error') end)
+    local err = r.dispatch({method='test.write', params={}}).error
+    assert(err.code == 'INTERNAL_ERROR' and err.effects == 'unknown')
+    assert(not err.message:find('/private/file',1,true))
+    assert(r.dispatch({method='system.ping', params={}}).ok)
+  end)
+end
