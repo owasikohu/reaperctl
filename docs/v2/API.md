@@ -118,3 +118,8 @@ Operations run in order under one Undo block. Success returns
 failure supplies `error.details.applied_count` and zero-based
 `operation_index`. If cleanup fails, the execution error takes precedence.
 The first failure stops the batch. Previous successful edits can remain.
+
+The [optional external MCP adapter](../../clients/mcp/README.md) exposes
+ping, project inspection, track listing and track creation with bounded
+schemas. It uses the v2 file client and keeps the same snapshot and timeout
+semantics.
