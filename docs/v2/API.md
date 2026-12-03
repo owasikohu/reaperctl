@@ -58,3 +58,6 @@ Do **not** ship generic batch in M1. Implement small single-method write calls f
 
 ## v1 migration notes
 v1 sends runnable Lua and uses project seconds and linear volume, MIDI channels 0–15; v2 sends JSON methods, supports tagged time, dB/silence volume, and channels 1–16. The wire/API are NOT interchangeable. Keep v1 tests intact and add explicit conversion examples when v2 features land.
+
+System methods accept an empty object. Discovery lists currently registered
+methods sorted by name. The runtime generates a fresh session ID when started.

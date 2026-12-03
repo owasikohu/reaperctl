@@ -40,8 +40,16 @@ function runtime.start(directory, options)
     if not ok then fault() end
   end
   local ok, err = pcall(function()
+    if not options.transport and not options.dispatch then
+      local registry = require('reaperctl.dispatcher').new()
+      local session_id = host.genGuid()
+      require('reaperctl.semantic.system')(registry, session_id)
+      local queue = os.getenv('REAPERCTL_IPC_DIR') or (directory .. '.reaperctl-ipc')
+      current.transport = require('reaperctl.ipc').open(queue, host)
+      options.dispatch = registry.dispatch
+    end
     assert(type(options.dispatch) == 'function', 'Dispatcher unavailable')
-    current.transport = assert(options.transport)
+    current.transport = assert(current.transport or options.transport)
     active = current
     host.atexit(function()
       if active == current then runtime.stop() end
