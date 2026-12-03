@@ -98,3 +98,13 @@ notes shaped as in the example. `transpose` takes
 Indices must be distinct, and hashes come from a fresh list call for the same
 take. Successful mutations return `count,snapshot`. Query again after edits.
 MIDI sorting is attempted even after a partial failure.
+
+`fx.list` takes `track_id` and standard pagination. Its rows include
+`fx_id,name,enabled,parameter_count,container`. With an additional `fx_id`,
+it pages that plugin's parameters as `{index,name,value}` with normalized
+values. `fx.add` takes `expected,track_id,name` where name must match a single
+installed plugin's full format-prefixed name. Browser selection and chain
+shortcuts are outside this method. `fx.set_parameter` takes
+`expected,track_id,fx_id,parameter,value`. Parameter indices start at zero.
+Containers may appear in summaries and are excluded from parameter operations.
+Successful writes return the FX GUID and a fresh snapshot.
