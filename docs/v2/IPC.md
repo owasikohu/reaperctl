@@ -42,3 +42,10 @@ Failure:
 - Single instance per directory is an operational prerequisite. Do not advertise session.json or ExtState as an atomic lock. Multi-process and cross-filesystem atomicity are out of scope.
 - Any process able to write here can request permitted REAPER edits. Local filesystem permissions are the trust boundary; never expose arbitrary Lua execution by default. Do not disclose full traceback/paths to clients.
 - Error stages: request not accepted → none; after claimed or edited but response missing → UNKNOWN; if Dispatcher reports effects, preserve it. Never silently treat UNKNOWN as failed.
+
+When a pending ID already has an associated running file, final response or
+unpublished response, the transport leaves the pending file untouched. Inspect
+the artifacts after stopping the runtime. This preserves the original response
+and avoids assigning two outcomes to one ID. The collision check assumes the
+documented single consumer and cooperating clients. A missing response after
+claim remains unknown.
