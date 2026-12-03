@@ -49,3 +49,20 @@ with `CONFLICT` and `effects:none`, and one Undo returned the list to empty.
 In a second sequence, create, rename and −6 dB gain each reverted in one Undo.
 The original project tab was restored. Native macOS/Linux REAPER and native
 Windows client installations were not tested.
+
+## M2 verification
+
+Windows REAPER 7.85/x64 and WSL, 2026-12-03. A disposable tab was used for
+each write sequence. QN 3 plus a two-QN duration converted to 1.5–3 seconds
+over a 120→60 BPM and 4/4→3/4 boundary. A take PPQ round trip succeeded.
+JSON IPC created an eight-QN MIDI item. The item and take lists included
+the returned IDs. MIDI list/insert/transpose/delete worked with overlapping
+notes of different pitches and channel 16. A mismatched hash was rejected.
+Stock ReaSynth insertion and normalized parameter round trip worked.
+A missing FX was rejected without editing. One Undo reverted a two-operation
+rename/gain batch.
+
+The mock filesystem validates no-replace rename behavior and Unicode names.
+Native Windows client operation, macOS/Linux REAPER, restart recovery after
+forced process termination, and host behavior with shared MIDI sources
+remain to be verified in their respective environments.

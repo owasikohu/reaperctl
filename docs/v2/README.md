@@ -1,6 +1,6 @@
 # reaperctl v2 — engineering specification
 
-Status: **design approved for implementation planning, not yet implemented**. This branch preserves the existing v1 PoC. Do not present these documents as production guarantees.
+Status: **M1 and M2 core implemented**. See TESTING.md for host verification and platform limits.
 
 ## Product goal
 A reliable cross-platform REAPER automation surface for human clients and agents. Expose *semantic operations* (project/track/item/MIDI/FX), not arbitrary ReaScript evaluation. Internal REAPER control is Lua; external clients communicate through local files. Keep install simple and avoid Python **inside REAPER**.
