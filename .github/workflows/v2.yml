@@ -1,7 +1,7 @@
 name: reaperctl tests
 on:
   push:
-    branches: [v2]
+    branches: [v2, "codex/v2-*"]
   pull_request:
     branches: [v2]
 
