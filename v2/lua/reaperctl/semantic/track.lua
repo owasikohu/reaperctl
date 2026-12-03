@@ -11,9 +11,14 @@ local function volume(value)
 end
 
 return function(registry, adapter, execute)
-  local function register(method, description, schema, prepare)
-    schema.expected = snapshot
-    registry.register(method,description,'write',function(params) return fields(params,schema) end,
+  local batchable = {}
+  local function register(method, description, schema, prepare, batch)
+    if batch then
+      batchable[method] = {prepare=prepare, validate=function(params) return fields(params,schema) end}
+    end
+    local single = {expected=snapshot}
+    for key,check in pairs(schema) do single[key]=check end
+    registry.register(method,description,'write',function(params) return fields(params,single) end,
       function(params) return execute('write',params.expected,function(project)
         return prepare(project,params)
       end) end)
@@ -37,8 +42,9 @@ return function(registry, adapter, execute)
   end)
   register('track.rename','Rename a track by GUID',{track_id=name,name=name},function(project,params)
     return update(project,params,function(track) adapter.rename(track,params.name) end)
-  end)
+  end,true)
   register('track.set_volume','Set track gain by GUID',{track_id=name,volume=volume},function(project,params)
     return update(project,params,function(track) adapter.set_volume(track,params.volume) end)
-  end)
+  end,true)
+  return batchable
 end
