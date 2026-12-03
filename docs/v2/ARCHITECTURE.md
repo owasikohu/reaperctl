@@ -59,3 +59,8 @@ package path separator and `?` as the module name placeholder. The loader
 rejects directories containing either character and reports bootstrap failures
 in the REAPER console. The standalone loader tests use mock Windows, UNC and
 Unix paths. Run `lua5.4 tests/v2/loader_test.lua` from the repository root.
+
+The lifecycle module accepts an injected transport and dispatcher for #4.
+Transport exposes `poll(dispatch)` (at most one request) and `close()`.
+Production wiring follows in the IPC and dispatcher issues. Delayed callbacks
+from an old runtime instance become inert after stop or restart.
