@@ -1,4 +1,5 @@
 local json = require('reaperctl.json')
+local contracts = require('reaperctl.contracts')
 local dispatcher = {}
 
 function dispatcher.failure(code, message, effects)
@@ -16,7 +17,7 @@ function dispatcher.new()
   function registry.list()
     local rows = json.array()
     for name, method in pairs(methods) do
-      rows[#rows+1] = {name=name, description=method.description, mode=method.mode}
+      rows[#rows+1] = {name=name, description=method.description, mode=method.mode,schema=contracts[name]}
     end
     table.sort(rows, function(a,b) return a.name < b.name end)
     return rows

@@ -35,10 +35,10 @@ Add modules for MIDI, items, takes, FX after the vertical slice; avoid placehold
 
 ## Lifecycle
 - Lua REAPER callback only: initialize once, register atexit, schedule next tick using reaper.defer.
-- Poll target: 20 ms **best effort**, not a timer guarantee. Start with **1 request max per tick** and no long blocking wait; measure before optimizing. One edit handler runs synchronously to completion.
+- Poll target: 20 ms when busy and 50 ms when idle **best effort**, not a timer guarantee. Start with **1 request max per tick** and no long blocking wait; measure before optimizing. One edit handler runs synchronously to completion.
 - Fatal loop failures: report to REAPER console, transition to FAULTED, best-effort cleanup; avoid silently abandoning Undo/UI refresh. Per-request errors must not kill the loop.
 - If user launches same Action twice, rely on documented REAPER Action behavior where possible; v2 MUST not claim a reliable cross-process lock. One Runtime per IPC directory is an explicit v2 requirement; fail closed if a live owner is detected, and document residual race.
-- Runtime.stop() handles normal shutdown. REAPER atexit best effort; crash/power loss does not invoke cleanup. Owner session metadata is for diagnosis, **not authentication, locking or proof of liveness**.
+- Runtime.stop() handles normal shutdown. REAPER atexit best effort; crash/power loss does not invoke cleanup. The owner marker is checked before dispatch and may require manual recovery after a crash. Simultaneous starts remain unsupported.
 - Long, asynchronous, streamed, or deferred semantic operations are out of scope for first release.
 
 ## Execution contract

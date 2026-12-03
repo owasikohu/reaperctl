@@ -79,4 +79,41 @@ return function(test)
     ipc.open('音楽 queue',host,fs).poll(dispatch)
     assert(calls == 1)
   end)
+  test('owner check rejects duplicate startup and stale requests on restart', function()
+    local pending='request-'..a..'.json'
+    local files={[pending]=request(a)}
+    local host,fs=setup(files)
+    local first=ipc.open('音楽 queue',host,fs,'first')
+    assert(not pcall(ipc.open,'音楽 queue',host,fs,'second'))
+    first.close()
+    local second=ipc.open('音楽 queue',host,fs,'second')
+    local calls=0
+    second.poll(function() calls=calls+1 end)
+    assert(calls==0 and json.decode(files['response-'..a..'.json']).error.effects=='none')
+    files['runtime.owner']='unexpected'
+    assert(not pcall(second.poll,function() calls=calls+1 end))
+    second.close()
+    assert(files['runtime.owner']=='unexpected')
+  end)
+  test('expired requests and untrusted file names never dispatch', function()
+    local candidate=json.decode(request(a))
+    candidate.expires_at=1
+    local files={['request-'..a..'.json']=json.encode(candidate),
+      ['request-../secret.json']='anything', ['request-'..b..'.json']='"\255"'}
+    local host,fs=setup(files)
+    local transport=ipc.open('音楽 queue',host,fs)
+    for _=1,3 do transport.poll(function() error('Unexpected dispatch') end) end
+    assert(files['request-../secret.json'])
+    assert(json.decode(files['response-'..a..'.json']).error.effects=='none')
+    assert(json.decode(files['response-'..b..'.json']).error.effects=='none')
+  end)
+  test('inventory limit faults before claiming any request', function()
+    local files={['request-'..a..'.json']=request(a)}
+    for i=1,10000 do files['junk-'..i]='x' end
+    local host,fs=setup(files)
+    local transport=ipc.open('音楽 queue',host,fs)
+    assert(not pcall(transport.poll,function() error('Unexpected dispatch') end))
+    assert(files['request-'..a..'.json'])
+  end)
+
 end

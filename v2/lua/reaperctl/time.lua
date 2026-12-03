@@ -28,12 +28,13 @@ function time.new(host)
       local qn = position.origin=='item' and host.TimeMap2_timeToQN(project,origin) or 0
       return host.TimeMap2_QNToTime(project,qn+value)
     end
-    return origin+value
+    return origin+0.0+value
   end
   function api.interval(project, position, duration, item_start)
     assert(time.duration(duration))
     local start = api.seconds(project,position,item_start)
-    local finish = start + duration.value
+    if not finite(start) then return nil end
+    local finish = start + 0.0 + duration.value
     if duration.unit=='qn' then
       finish = host.TimeMap2_QNToTime(project, host.TimeMap2_timeToQN(project,start)+duration.value)
     end
