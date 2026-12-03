@@ -71,3 +71,11 @@ Track writes accept names of 1–4096 UTF-8 bytes without NUL. The initial edit
 range for dB is −120 through +12 inclusive. Silence sets linear gain to zero
 and preserves the mute setting. A failed rename after insertion reports
 `partial` and leaves the new track available to ordinary REAPER Undo.
+
+Positions use `{unit:"seconds"|"qn",origin:"project"|"item",value:number}`
+with finite nonnegative values. Item-relative positions offset from the start
+of the resolved item, including in QN. Durations use `{unit,value}` with a
+finite strictly positive value. Duration units can differ from position units.
+QN durations add to the starting QN before conversion back to seconds, so
+crossing a tempo change uses both tempos. Time signature changes do not reset
+QN. Negative positions and bar/beat coordinates are outside this API.
