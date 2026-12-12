@@ -51,3 +51,11 @@ documented single consumer and cooperating clients. A missing response after
 claim remains unknown.
 
 Polling scans at most 10,000 entries and selects one eligible lexical ID without sorting the full queue. Idle scans are spaced about 50 ms apart and busy scans about 20 ms apart. Remove stale artifacts only while the runtime is stopped.
+
+On an existing WSL UNC directory Windows REAPER may return zero from
+`RecursiveCreateDirectory`. Production startup still checks the inventory
+and directly probes the owner file. Only a missing-file result (ENOENT)
+permits creating the marker. Writing, closing and reading it back must
+succeed. The single-consumer requirement and startup race still apply.
+The client-only `doctor` command checks the directory and marker types
+before pinging. It publishes no request on preflight failure.

@@ -25,6 +25,29 @@ to the same files. Keep the queue user-private and assign one runtime per
 queue. Paths containing a semicolon or question mark cannot be used as
 the Action's module directory.
 
+## Diagnose the connection and check imported media
+
+From the repository root run the following commands.
+
+~~~sh
+v2/reaperctl doctor --timeout 2
+v2/reaperctl project.inspect
+v2/reaperctl project.media
+v2/reaperctl project.media '{"offset":100,"limit":100}'
+~~~
+
+`doctor` checks the local queue and production owner marker before sending
+one ping. A ready result confirms the runtime answered. For `NO_QUEUE` or
+`NO_OWNER`, check the shared directory and whether the v2 Action is running.
+A marker alone can survive a crash. On timeout check the REAPER console
+and path mapping before restarting. The command never starts REAPER or
+removes an owner marker. See [IPC recovery](../docs/v2/IPC.md).
+
+`project.media` reports active take metadata for up to 100 items by default.
+Follow `next_offset` while `has_more` is true. Match the track GUIDs with
+`track.list`. For WAV stems check the channel count, sample rate and source
+length. These fields cannot confirm audible playback.
+
 ## Verify the connection
 
 Use a disposable project tab for edits. Run each example after the previous

@@ -131,3 +131,16 @@ with nested types documented here. Validation remains in each Lua handler.
 - `position` and `duration` use the tagged time types documented above.
 
 Use `reaperctl describe METHOD` to retrieve one method from the live registry.
+
+### project.media
+
+Read-only active project item page in REAPER project item order. Accepts
+the same optional offset and limit as `track.list`. Each row includes
+`track_id,item_id,kind`. The kind is `empty` for no active take, `midi` for
+a MIDI take, `no_source` for a non-MIDI take without a source pointer, or
+`source` for other sources. All rows with an active take include `take_id`.
+Source rows include `channels`, `sample_rate` in Hz and the full source
+`length:{value,unit}` in seconds or qn, independent of item trims. Values
+come directly from REAPER and can be zero for unavailable metadata. No
+file paths are returned. Metadata alone cannot establish playback or disk
+availability. Compare snapshots across pages if the project may change.

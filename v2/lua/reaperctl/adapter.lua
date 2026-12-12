@@ -73,6 +73,24 @@ function adapter.new(host, session_id)
     assert(ok)
     return id
   end
+  function api.media_count(project) return host.CountMediaItems(project) end
+  function api.media_row(project,index)
+    local item = host.GetMediaItem(project,index)
+    assert(item and host.ValidatePtr2(project,item,'MediaItem*'))
+    local row = {item_id=api.item_id(item),track_id=api.track_id(host.GetMediaItemTrack(item))}
+    local take = api.active_take(item)
+    if not take then row.kind='empty'; return row end
+    row.take_id = api.take_id(take)
+    if host.TakeIsMIDI(take) then row.kind='midi'; return row end
+    local source = host.GetMediaItemTake_Source(take)
+    if not source then row.kind='no_source'; return row end
+    local length, qn = host.GetMediaSourceLength(source)
+    row.kind = 'source'
+    row.length = {value=length,unit=qn and 'qn' or 'seconds'}
+    row.sample_rate = host.GetMediaSourceSampleRate(source)
+    row.channels = host.GetMediaSourceNumChannels(source)
+    return row
+  end
   function api.resolve_item(project,id)
     local found
     for i=0,host.CountMediaItems(project)-1 do

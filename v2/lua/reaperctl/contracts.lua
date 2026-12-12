@@ -16,6 +16,7 @@ return {
   ['system.list_methods']=contract({}, {}, 'methods: array of name, description, mode and schema'),
   ['system.batch']=contract(fields(write,{operations='1..32 [{method: track.rename|track.set_volume, params: object without expected}]'}),{},'applied_count, results, snapshot'),
   ['project.inspect']=contract({}, {}, 'snapshot, name, track_count, bpm, time_signature'),
+  ['project.media']=contract({},page,'page of {track_id,item_id,kind,take_id?,length?,sample_rate?,channels?}'),
   ['track.list']=contract({},page,'page of {track_id,name,volume}'),
   ['track.create']=contract(fields(write,{name='UTF-8 name, 1..4096 bytes'}),{},'track_id, snapshot'),
   ['track.rename']=contract(fields(write,{track_id='track GUID',name='UTF-8 name, 1..4096 bytes'}),{},'track_id, snapshot'),

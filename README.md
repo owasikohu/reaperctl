@@ -1,5 +1,12 @@
 # reaperctl
 
+**v2 の接続確認と音源チェック** は [v2 の手順](v2/README.md)を参照してください。
+REAPERで `v2/reaperctl.lua` を一度起動し、リポジトリ直下で
+`v2/reaperctl doctor`、`v2/reaperctl project.media` を実行します。
+以下の v1 用 `bridge.lua` は別の通信フォルダを使います。
+
+## v1
+
 CLIから任意のLua/ReaScriptをREAPER内で実行し、戻り値をJSONで受け取るための小さなファイルIPCブリッジです。
 
 LLM向けの`inspect` / `query` / `edit`で状態取得と宣言的な編集ができます。従来の`exec`による任意ReaScript実行も利用できます。

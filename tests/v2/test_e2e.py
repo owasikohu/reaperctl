@@ -10,10 +10,23 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'v2'))
-from client import call, parse_json
+from client import call, diagnose, parse_json
 
 
 class FileProtocolTests(unittest.TestCase):
+    def test_doctor_checks_queue_and_does_not_remove_stale_marker(self):
+        with tempfile.TemporaryDirectory() as path:
+            directory = Path(path)
+            self.assertEqual(diagnose(directory/'missing', .02)[0]['error']['code'], 'NO_QUEUE')
+            self.assertEqual(diagnose(directory, .02)[0]['error']['code'], 'NO_OWNER')
+            marker = directory / 'runtime.owner'
+            marker.write_bytes(b'original')
+            reply, status = diagnose(directory, .02)
+            self.assertEqual(status, 124)
+            self.assertIn('Owner marker', reply['error']['message'])
+            self.assertEqual(marker.read_bytes(), b'original')
+            self.assertEqual(list(directory.iterdir()), [marker])
+
     def test_strict_cli_json(self):
         for raw in (b'{"x":1,"x":2}', b'{"x":NaN}', b'{"x":1e999}', b'"\xff"'):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
@@ -74,6 +87,8 @@ class FileProtocolTests(unittest.TestCase):
 
                 try:
                     self.assertEqual(request(None, arguments=['ping'])['status'], 'ready')
+                    (directory / 'runtime.owner').write_bytes(b'mock')
+                    self.assertEqual(request(None, arguments=['doctor'])['status'], 'ready')
                     methods = request(None, arguments=['methods'])['methods']
                     self.assertTrue(all('schema' in method for method in methods))
                     schema = request(None, arguments=['describe', 'track.create'])['schema']

@@ -128,9 +128,35 @@ def read_params(value, file_mode):
     return params
 
 
+def diagnose(directory, timeout):
+    """Check production queue prerequisites before publishing one read-only ping."""
+    def unavailable(code, message):
+        return failure(uuid.uuid4().hex, code, message, 'none'), 1
+
+    try:
+        if not stat.S_ISDIR(directory.lstat().st_mode):
+            return unavailable('INVALID_QUEUE', 'Use a real IPC directory, not a link or file.')
+        marker = directory / 'runtime.owner'
+        if not stat.S_ISREG(marker.lstat().st_mode):
+            return unavailable('INVALID_OWNER', 'Expected a regular runtime.owner marker.')
+    except FileNotFoundError as exc:
+        code = 'NO_QUEUE' if Path(exc.filename) == directory else 'NO_OWNER'
+        return unavailable(code, 'Check --ipc-dir and REAPERCTL_IPC_DIR. '
+                           'Run v2/reaperctl.lua once in REAPER if stopped. '
+                           'The v1 bridge uses a separate queue.')
+    except OSError:
+        return unavailable('QUEUE_ACCESS', 'Check IPC directory and marker permissions.')
+    reply, status = call(directory, 'system.ping', {}, timeout)
+    if status == 124:
+        reply['error']['message'] = ('Owner marker found but no ping reply. Check the REAPER '
+                                     'console and queue mapping. Stop all runtimes using this '
+                                     'queue before considering stale marker removal.')
+    return reply, status
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
-        epilog='Commands: ping, methods, describe METHOD, call METHOD [FILE|-|JSON].')
+        epilog='Commands: doctor, ping, methods, describe METHOD, call METHOD [FILE|-|JSON].')
     parser.add_argument('command')
     parser.add_argument('arguments', nargs='*')
     parser.add_argument('--ipc-dir', type=Path, default=Path(
@@ -140,6 +166,12 @@ def main():
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error('timeout must be finite and positive')
     command, arguments = args.command, args.arguments
+    if command == 'doctor':
+        if arguments:
+            parser.error('unexpected argument')
+        reply, status = diagnose(args.ipc_dir, args.timeout)
+        print(json.dumps(reply, ensure_ascii=True))
+        return status
     if command in ('ping', 'methods'):
         if arguments:
             parser.error('unexpected argument')

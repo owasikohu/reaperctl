@@ -84,3 +84,19 @@ was unchanged. Crash recovery, two Windows processes racing to claim a
 queue, native Windows CLI, native macOS/Linux REAPER, and shared MIDI sources
 were not exercised on the real host. Ownership, invalid files, response
 publication failure and restart recovery have mock coverage.
+
+## Diagnostic and media smoke check
+
+1. With the v2 Action stopped and a clean existing queue, run
+   `v2/reaperctl doctor`. Expect NO_OWNER without a pending request.
+2. Start the Action once over the WSL UNC path. Confirm `doctor` returns
+   ready and `describe project.media` includes the page schema.
+3. Open a disposable project with two WAV items and one MIDI item. Check
+   `project.media` against source properties, then use limit 1 and follow
+   next_offset to verify the same GUIDs. Confirm the revision is unchanged.
+4. Stop the Action and check that its marker is removed. Simulate stale
+   markers only in an isolated test queue.
+
+Windows REAPER 7.86/x64 and WSL were used for the existing UNC directory,
+doctor, discovery and WAV metadata checks. Mixed take kinds, hidden owner
+markers and denied marker writes have mock coverage.

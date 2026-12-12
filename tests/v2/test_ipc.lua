@@ -19,7 +19,7 @@ return function(test)
     local fs = {
       open=function(path,mode)
         local key = name(path)
-        if mode == 'rb' and not files[key] then return end
+        if mode == 'rb' and not files[key] then return nil,'missing',2 end
         return {
           read=function(_,limit) return files[key]:sub(1,limit) end,
           write=function(_,bytes) files[key]=bytes; return true end,
@@ -36,6 +36,25 @@ return function(test)
     }
     return host, fs
   end
+  test('existing UNC queue requires verified marker access even when mkdir returns zero', function()
+    local files = {}
+    local host,fs = setup(files)
+    host.RecursiveCreateDirectory = function() return 0 end
+    local queue = ipc.open('音楽 queue',host,fs,'session')
+    assert(files['runtime.owner']=='session')
+    queue.close()
+    assert(not files['runtime.owner'])
+    host.EnumerateFiles = function() return nil end
+    files['runtime.owner']='hidden'
+    assert(not pcall(ipc.open,'音楽 queue',host,fs,'other'))
+    assert(files['runtime.owner']=='hidden')
+    files['runtime.owner']=nil
+    fs.open=function(_,mode)
+      if mode=='rb' then return nil,'missing',2 end
+      return nil,'permission denied',13
+    end
+    assert(not pcall(ipc.open,'音楽 queue',host,fs,'other'))
+  end)
   test('IPC claims lexical requests separately and ignores temporary or Lua files', function()
     local files = {['request-'..a..'.json']=request(a), ['request-'..b..'.json']=request(b),
                    ['request-'..a..'.tmp']='partial', ['request-'..a..'.lua']='error()'}

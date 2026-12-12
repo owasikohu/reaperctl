@@ -1,5 +1,40 @@
 return function(test)
   local adapter = require('reaperctl.adapter')
+  test('project media pages report active sources without file paths', function()
+    local items = {{}, {take='midi'}, {take='none'}, {take='audio'}}
+    local host = {
+      EnumProjects=function() return 1 end,
+      CountMediaItems=function() return #items end,
+      GetMediaItem=function(_,i) return items[i+1] end,
+      ValidatePtr2=function(_,item) return not item.invalid end,
+      GetMediaItemTrack=function() return 'track' end,
+      GetTrackGUID=function(t) return t end,
+      GetSetMediaItemInfo_String=function() return true,'item' end,
+      GetSetMediaItemTakeInfo_String=function(t) return true,t end,
+      GetActiveTake=function(item) return item.take end,
+      TakeIsMIDI=function(t) return t=='midi' end,
+      GetMediaItemTake_Source=function(t) if t=='audio' then return {} end end,
+      GetMediaSourceLength=function() return 12.5,false end,
+      GetMediaSourceSampleRate=function() return 44100 end,
+      GetMediaSourceNumChannels=function() return 2 end,
+    }
+    local api = adapter.new(host,'session')
+    api.snapshot=function() return {project_id='project',revision=1} end
+    local registry=require('reaperctl.dispatcher').new()
+    require('reaperctl.semantic.project')(registry,api)
+    local function page(params) return registry.dispatch({method='project.media',params=params}) end
+    local first=page({limit=2}).result
+    assert(first.next_offset==2 and first.rows[1].kind=='empty' and first.rows[2].kind=='midi')
+    local last=page({offset=2}).result
+    local row=last.rows[2]
+    assert(not last.has_more and last.rows[1].kind=='no_source')
+    assert(row.kind=='source' and row.channels==2 and row.sample_rate==44100)
+    assert(row.length.unit=='seconds' and row.length.value==12.5 and row.track_id=='track')
+    assert(page({limit=0}).error.code=='INVALID_PARAMS')
+    assert(page({path=true}).error.code=='INVALID_PARAMS')
+    items[3].invalid=true
+    assert(page({}).error.code=='INTERNAL_ERROR')
+  end)
   test('active project snapshots and bounded ordered track pages', function()
     local tracks, project, serial = {{guid='first'}, {guid='second'}}, {}, 0
     local host = {

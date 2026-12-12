@@ -7,7 +7,10 @@ end
 
 function ipc.open(directory, host, fs, owner)
   fs = fs or {open=io.open, rename=os.rename, remove=os.remove}
-  assert(host.RecursiveCreateDirectory(directory, 0) ~= 0, 'IPC directory unavailable')
+  -- Windows can return zero for an existing, writable WSL UNC directory.
+  -- In production the marker write and read-back below verify access.
+  local created = host.RecursiveCreateDirectory(directory, 0)
+  assert(created ~= 0 or owner, 'IPC directory unavailable')
   local function path(name) return directory .. '/' .. name end
   local function inventory()
     host.EnumerateFiles(directory, -1)
@@ -31,6 +34,9 @@ function ipc.open(directory, host, fs, owner)
   if owner then
     startup = inventory()
     assert(not startup['runtime.owner'], 'IPC owner exists')
+    local existing, _, errno = fs.open(marker, 'rb')
+    if existing then existing:close(); error('IPC owner exists') end
+    assert(errno == 2, 'Cannot check IPC owner')
     for name in pairs(startup) do
       if not name:match('^request%-[0-9a-f]+%.json$') then startup[name] = nil end
     end
